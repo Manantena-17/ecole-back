@@ -39,5 +39,7 @@ return [
         'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
         'model'    => env('OPENAI_MODEL'),
     ],
-
+    'webhook' => [
+        'secret' => env('WEBHOOK_SECRET'),
+    ],
 ];

@@ -7,8 +7,12 @@ use App\Http\Controllers\Api\StudentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\CourseDescriptionController;
+use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Api\PaymentController;
+
 Route::prefix('v1')->group(function () {
     // Publiques
+    Route::post('webhooks/payment', [WebhookController::class, 'payment']);
     Route::post('auth/register', [AuthController::class, 'register']);
     Route::post('auth/login', [AuthController::class, 'login']);
     Route::get('courses', [CourseController::class, 'index']);
@@ -26,7 +30,7 @@ Route::prefix('v1')->group(function () {
         Route::post('instructors', [InstructorController::class, 'store']);
 
         Route::post('courses/{course}/generate-description', [CourseDescriptionController::class, 'generate']);
-
+        Route::post('enrollments/{enrollment}/pay', [PaymentController::class, 'pay']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::post('enrollments', [EnrollmentController::class, 'store']);
         Route::patch('enrollments/{enrollment}/complete', [EnrollmentController::class, 'complete']);
