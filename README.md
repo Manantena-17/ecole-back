@@ -1,59 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# API École de Formation
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST (Laravel + MySQL + Sanctum) pour la gestion d'une école de formation en ligne :
+étudiants, formateurs, cours, inscriptions, génération de description par IA et webhook de paiement.
 
-## About Laravel
+## Installation en 5 étapes
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Prérequis** : PHP 8.2+, Composer, MySQL 8 (extensions PHP `pdo_mysql`, `mbstring`, `openssl`).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Installer les dépendances : `composer install`
+2. Créer la configuration : `cp .env.example .env` puis `php artisan key:generate`
+3. Créer une base MySQL vide nommée `ecole`, puis renseigner `DB_USERNAME` et `DB_PASSWORD` dans `.env`
+4. Créer les tables et les données de test : `php artisan migrate --seed`
+5. Lancer le serveur : `php artisan serve` → l'API répond sur http://127.0.0.1:8000
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Compte de test
 
-## Learning Laravel
+| Email | Mot de passe |
+|---|---|
+| `admin@ecole.test` | `password123` |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Obtenir un token : `POST /api/v1/auth/login`, puis l'envoyer dans l'en-tête `Authorization: Bearer <token>`.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Les seeders créent 3 formateurs, 5 cours, 4 étudiants, 6 inscriptions et ce compte.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Configuration (`.env`)
 
-## Agentic Development
+| Variable | Rôle |
+|---|---|
+| `DB_*` | Connexion MySQL |
+| `OPENAI_API_KEY` | Clé du fournisseur d'IA. **À renseigner pour la génération de description** (sans clé valide, l'API répond 503) |
+| `OPENAI_BASE_URL` | URL du fournisseur (par défaut Groq : `https://api.groq.com/openai/v1`) |
+| `OPENAI_MODEL` | Nom du modèle (par défaut `openai/gpt-oss-20b`) |
+| `WEBHOOK_SECRET` | Secret de signature du webhook (`secret_examen_2027` pour les tests) |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Changer de fournisseur d'IA (Groq, Google AI Studio, OpenRouter, OpenAI) ne demande que de modifier ces trois variables `OPENAI_*`, sans toucher au code.
+Après toute modification de `.env` : `php artisan config:clear`.
 
-```bash
-composer require laravel/boost --dev
+## Documentation Swagger
 
-php artisan boost:install
-```
+- Swagger UI : http://127.0.0.1:8000/api/documentation
+- Spécification : `openapi.yaml` (à la racine du projet)
+- Pour tester les routes protégées : appeler `POST /auth/login`, copier `data.token`, cliquer sur **Authorize** et coller le token (sans le mot « Bearer »).
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Tests Postman
 
-## Contributing
+1. Importer `collection_ecole_[NomPrenom].json` et `env_dev_[NomPrenom].json`.
+2. Sélectionner l'environnement **env_dev** (en haut à droite).
+3. Après un `php artisan migrate:fresh --seed`, lancer le **Collection Runner** : les tests doivent tous être verts.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Le dossier **IA** appelle réellement le fournisseur : une clé valide dans `.env` est nécessaire pour qu'il soit vert.
 
-## Code of Conduct
+## Endpoints
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Préfixe : `/api/v1`. Toutes les réponses suivent le format `{ success, data, message }`.
 
-## Security Vulnerabilities
+| Méthode | Endpoint | Auth |
+|---|---|---|
+| POST | `/auth/login` | Non |
+| GET | `/students` (pagination, filtre `name`) | Oui |
+| POST | `/students` | Oui |
+| GET / PUT / DELETE | `/students/{id}` | Oui |
+| GET | `/courses` (filtre `instructor_id`, tri `sort` / `direction`) | Non |
+| POST | `/courses` | Oui |
+| GET | `/courses/{id}` | Non |
+| PUT / DELETE | `/courses/{id}` | Oui |
+| GET | `/instructors` | Non |
+| POST | `/instructors` | Oui |
+| GET | `/enrollments` (filtres `status`, `payment_status`) | Oui |
+| POST | `/enrollments` (409 si doublon) | Oui |
+| PATCH | `/enrollments/{id}/complete` | Oui |
+| POST | `/courses/{id}/generate-description` | Oui |
+| GET | `/courses/{id}/description` | Non |
+| POST | `/webhooks/payment` | Signature |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Codes utilisés : 200, 201, 204, 401, 404, 409, 422, 503.
+Pagination : `?page=1&per_page=15` (la réponse contient `meta.total`, `current_page`, `last_page`, `per_page`).
 
-## License
+## Webhook de paiement
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# ecole-back
+`POST /api/v1/webhooks/payment` vérifie l'en-tête `X-Webhook-Signature: sha256=<hmac>`,
+calculé en HMAC-SHA256 sur le **corps brut** de la requête avec `WEBHOOK_SECRET`, comparé en temps constant (`hash_equals`).
+
+| Cas | Réponse |
+|---|---|
+| Signature absente ou invalide | 401 `Signature invalide` |
+| `payment.succeeded` pour une inscription inexistante | 404 |
+| `payment.succeeded` valide | 200 `{ "success": true, "received": true }`, l'inscription passe à `payment_status = paid` et `status = active` |
+
+## Bonus réalisé
+
+- `DELETE /courses/{id}` renvoie **409** avec un message explicatif si le cours a des inscriptions actives.
