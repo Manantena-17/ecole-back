@@ -28,7 +28,7 @@ Route::prefix('v1')->group(function () {
         Route::put('courses/{course}', [CourseController::class, 'update']);
         Route::delete('courses/{course}', [CourseController::class, 'destroy']);
         Route::post('instructors', [InstructorController::class, 'store']);
-
+        Route::put('instructors/{instructor}', [InstructorController::class, 'update']);
         Route::post('courses/{course}/generate-description', [CourseDescriptionController::class, 'generate']);
         Route::post('enrollments/{enrollment}/pay', [PaymentController::class, 'pay']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
