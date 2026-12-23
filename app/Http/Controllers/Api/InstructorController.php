@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponse;
 use App\Models\Instructor;
-use Illuminate\Http\Request;
+use Illuminate\Http\Request;use Illuminate\Validation\Rule;
 
 class InstructorController extends Controller
 {
@@ -30,5 +30,17 @@ class InstructorController extends Controller
         $instructor = Instructor::create($data);
 
         return $this->ok($instructor->fresh(), 'Formateur créé', 201);
+    }
+    public function update(Request $request, Instructor $instructor)
+    {
+        $data = $request->validate([
+            'name'      => 'required|string|max:255',
+            'email'     => ['required', 'email', Rule::unique('instructors', 'email')->ignore($instructor->id)],
+            'specialty' => 'required|string|max:255',
+        ], ['email.unique' => "L'email est déjà utilisé."]);
+
+        $instructor->update($data);
+
+        return $this->ok($instructor->fresh(), 'Formateur modifié');
     }
 }
